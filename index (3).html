@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LETODEN Mfaso</title>
+<meta name="description" content="A shop calculator that keeps the books and shows the profit.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0b2540">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mfaso">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:500 700;font-display:swap}
+:root{color-scheme:light dark;--bar:#0b2540;--sky:#0b2540;--bg:#fff;--card:#fff;--ink:#10223a;--soft:#4a5a6e;--line:#c9d8e4;--hot:#e6c265;--bad:#b3261e;--dark:#10223a}
+@media(prefers-color-scheme:dark){:root{--bar:#5b86b5;--sky:#0a2442;--bg:#0b1726;--card:#16283d;--ink:#edf5fb;--soft:#aebfd0;--line:#2c4560;--bad:#ff9d8f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.n{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+p{margin:0}button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 16px;cursor:pointer;font-weight:600;touch-action:manipulation}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--dark)}
+button.sm{padding:4px 12px;font-weight:500;font-size:14px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+label{display:block;font-weight:600}label small,.soft{color:var(--soft);font-weight:400}label small{display:block;font-size:14px}
+input,textarea{width:100%;min-height:48px;border:1px solid var(--soft);border-radius:10px;background:var(--card);padding:10px 12px;margin-top:6px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+.band{padding:22px max(16px,4vw)}.in{max-width:1080px;margin:auto}
+.form{display:grid;gap:18px;max-width:460px}.err{color:var(--bad);font-weight:600}.err:empty{display:none}
+
+header{color:#fff;background:var(--sky);padding:14px max(16px,4vw) 0}
+header h1{font-size:26px}nav{display:flex;gap:6px}
+nav button{background:none;border-color:transparent;padding-inline:12px}nav button[aria-current=page]{background:var(--hot);color:var(--dark)}.brand{display:flex;gap:12px;align-items:center}.brand img{width:64px;height:auto;flex:none}header :focus-visible,.sky :focus-visible{outline-color:#fff}.side :focus-visible{outline-color:var(--ink)}
+
+.sky{background:var(--sky);padding-block:16px 26px}
+.two{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:28px;align-items:start}
+.modes,.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.modes button{padding:8px 2px;line-height:1.2}.modes small{display:block;font-weight:500;font-size:13px}
+[aria-pressed=true]{background:var(--hot)!important;color:var(--dark);border-color:var(--hot)}
+.screen{background:var(--card);border-radius:14px;padding:14px 16px;margin-block:10px;min-height:138px;display:flex;flex-direction:column;justify-content:space-between}
+#ex{font-size:36px;text-align:right;overflow-wrap:anywhere;min-height:40px}
+#say{font-size:17px;font-weight:500;min-height:52px}#say b{font:700 28px/1.1 Outfit,sans-serif;display:block}
+.keys button{min-height:58px;font:600 25px Outfit,sans-serif;padding:0;border:0;box-shadow:0 2px 0 #0003}
+.keys button:active{transform:translateY(2px);box-shadow:none}.keys .eq{grid-row:span 2}
+.opt{margin-block:10px;display:grid;gap:8px}.opt .row{gap:6px}
+.opt button{padding:4px 12px;font-size:14px}
+ul{list-style:none;margin:12px 0 0;padding:0}li{border-top:1px solid var(--line);padding:10px 0}
+li.x .what{text-decoration:line-through;color:var(--soft)}
+.side{background:var(--card);border-radius:14px;padding:18px}.side h2{font-size:22px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars>div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0}
+.bars i{display:block;height:22px;background:var(--bar);border-radius:3px;min-width:2px}.bars .p i{background:var(--hot)}.bars .p{font-weight:600}
+.bars .n{font-size:20px}@media(max-width:560px){.bars>div{grid-template-columns:1fr auto}.bars i{grid-row:2;grid-column:1/-1;height:14px}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 6px;border-top:1px solid var(--line);vertical-align:top}th:first-child,td:first-child{text-align:left}th{font-size:14px;border:0}td small{display:block;color:var(--soft);font-size:13px}
+@media(max-width:560px){table{font-size:14px}th,td{padding-inline:3px}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px}.facts .n{font-size:26px}
+.sec{padding-block:26px;border-top:1px solid var(--line)}.sec h2{font-size:24px;margin-bottom:12px}
+.bad{color:var(--bad);font-weight:600}.head h2{font-size:clamp(30px,5vw,44px);max-width:20ch;margin-block:16px 8px}
+
+#warn:not(:empty){background:var(--hot);color:var(--dark);font-weight:600;padding:10px max(16px,4vw)}
+[hidden]{display:none!important}
+.note{border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:18px}.form .note{margin:0}.note h2{font-size:24px;margin-block:4px}.note.off{border-color:var(--bad)}.note.off h2{color:var(--bad)}
+#net{min-height:36px;padding:2px 0;border:0;background:none;font-weight:500;font-size:14px;text-align:left}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+summary{cursor:pointer;min-height:44px;display:list-item;padding-block:10px}.facts+.soft{margin-block:-10px 14px}
+</style>
+</head>
+<body>
+<div id="warn" role="alert"></div>
+<header><div class="in row sp"><div class="brand"><img src="logo.png" alt="" width="64" height="70"><div><h1>LETODEN Mfaso</h1><p id="shop"></p><button id="net" data-a="phone" aria-live="polite" hidden></button></div></div>
+<nav aria-label="Pages" id="nav" hidden><button data-a="calc" id="nCalc">Calculator</button><button data-a="owner" id="nOwner">Owner</button></nav></div></header>
+<main id="app"></main>
+<script>
+{
+const KEY='letoden-mfaso-app-v2',RKEY='letoden-mfaso-report-v2',$=i=>document.getElementById(i),app=$('app');
+const uid=p=>p+'_'+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join('');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=p=>(p<0?'−':'')+(Math.abs(p)/100).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ghs=p=>'GHS '+money(p);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const amount=v=>{v=String(v).replace(/[,\s]/g,'');if(!/^\d+(\.\d{1,2})?$/.test(v))return null;const n=Math.round(Number(v)*100);return n<=1e11?n:null};
+const M={INC:['Sale','Sale'],EXP:['Shop cost','Expense'],STOCK:['Buy goods','Stock bought'],OWNER:['Home, food','Owner took']};
+const NOTES={INC:[],EXP:['Light','Water','Transport','Rent','Wages','Worker food'],STOCK:[],OWNER:['Food','Home','School fees','Family']};
+const PAY={cash:'Cash',momo:'MoMo',other:'Money from outside the shop'};
+const show=s=>s.replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/-/g,' − ').replace(/\+/g,' + ');
+
+/* arithmetic: returns pesewas, or null */
+function calc(s){
+  const t=s.match(/[\d.]+|[-+*/]/g);if(!t)return null;
+  let sum=0,sign=1,cur=null,op=null;
+  for(const k of t){
+    if(/[\d.]/.test(k)){const n=Number(k);if(!isFinite(n))return null;
+      if(op==='*')cur*=n;else if(op==='/'){if(!n)return null;cur/=n}else cur=n;op=null}
+    else if(k==='*'||k==='/')op=k;
+    else{sum+=sign*cur;sign=k==='-'?-1:1;cur=null;op=null}
+  }
+  if(cur===null||op)return null;
+  const r=Math.round((sum+sign*cur)*100+1e-6);return isFinite(r)&&Math.abs(r)<=1e11?r:null;
+}
+/* In INC, "money given − price" records the PRICE and shows the change */
+function read(s,mode){
+  if(!s)return{err:''};
+  if(/[-+*/]$/.test(s)){
+    const g=s.endsWith('-')?calc(s.slice(0,-1)):null;
+    return{err:mode==='INC'&&g!==null&&!s.slice(0,-1).includes('-')?'Customer gave '+money(g)+'. Now type the price.':'Type the next number.'};
+  }
+  const i=s.indexOf('-');
+  if(mode==='INC'&&i>0){
+    const given=calc(s.slice(0,i)),amt=calc(s.slice(i+1).replace(/-/g,'+'));
+    if(given===null||amt===null)return{err:'Check the figures.',bad:1};
+    if(amt<=0)return{err:'Type the price.'};
+    if(amt>given)return{err:'Not enough. Customer must add '+money(amt-given)+'.',bad:1};
+    return{amt,given,change:given-amt};
+  }
+  const amt=calc(s);
+  if(amt===null||amt<0)return{err:'Check the figures.',bad:1};
+  return amt?{amt}:{err:''};
+}
+
+const live=d=>d.entries.filter(e=>!e.x);
+const sum=(es,t,pay)=>es.reduce((a,e)=>a+(e.t===t&&(!pay||e.pay===pay)?e.amt:0),0);
+const expected=d=>{const e=live(d);return d.float+sum(e,'INC','cash')-sum(e,'EXP','cash')-sum(e,'STOCK','cash')-sum(e,'OWNER','cash')};
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+/* ---------- Saved on this phone ---------- */
+const fresh=()=>({v:2,link:null,role:'',shop:'',rate:75,invest:0,pin:'',phone:'',days:[]});
+let S,R=null,U={view:'calc',mode:'INC',pay:'cash',note:'',ex:'',f:{},span:'0'},unlocked=false,saved=null,ask=null,msg='';
+let busy=false,net='',lastOk=0,timer=0,install=null,newer=false;
+const read0=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const load=()=>{const s=read0(KEY);return s&&s.v===2&&Array.isArray(s.days)?s:null};
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S));$('warn').textContent=''}catch{$('warn').textContent='This phone is not saving records. Write sales on paper and call the LETODEN team.'}}
+const openDay=()=>S.days.find(d=>!d.closed);
+function touch(d,e){d.r=(d.r||0)+1;if(e)e.r=(e.r||0)+1;store();later(1500);status()}
+const waiting=()=>S.days.reduce((n,d)=>{const k=d.entries.filter(e=>e.s!==e.r).length;return n+(k||(d.s!==d.r?1:0))},0);
+
+/* ---------- Sending to the owner's Google Sheet, in the background ---------- */
+async function post(body,link=S.link){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+  try{
+    const r=await fetch(link.u,{method:'POST',body:JSON.stringify({...body,k:link.k}),signal:c.signal});
+    if(!r.ok)throw Error('net');
+    const j=await r.json();if(!j||!j.ok)throw Error(j&&j.error||'server');return j;
+  }catch(e){throw Error(/^(code|busy|bad|setup|server)$/.test(e.message)?e.message:'net')}
+  finally{clearTimeout(t)}
+}
+const WHY={net:'No connection to the Sheet. Records are safe on this phone.',code:'This shop link no longer works. Ask for a new one.',busy:'The Sheet is busy. It will try again.',setup:'The Sheet is not set up yet.',bad:'The Sheet refused a record. Call the LETODEN team.',server:'The Sheet had a problem. It will try again.'};
+function apply(j){S.shop=String(j.shop||'');if(j.rate>=0&&j.rate<=100)S.rate=j.rate;S.role=j.role==='owner'?'owner':'shop';if(Number.isSafeInteger(j.invest))S.invest=j.invest;$('shop').textContent=S.shop}
+function dayOut(d){
+  const e=live(d),x=d.entries.filter(e=>e.x),cost=Math.round(e.reduce((a,i)=>a+(i.t==='INC'?i.amt*i.rate/100:0),0));
+  return{id:d.id,date:d.date,who:d.who,opened:hm(d.opened),closed:d.closed?hm(d.closed):'',float:d.float,counted:d.counted,sales:sum(e,'INC'),cost,exp:sum(e,'EXP'),owner:sum(e,'OWNER'),stock:sum(e,'STOCK'),cash:sum(e,'INC','cash'),momo:sum(e,'INC','momo'),expected:expected(d),xn:x.length,xa:x.reduce((a,i)=>a+i.amt,0),r:d.r};
+}
+async function sync(force){
+  if(busy||!S.link||!force&&!waiting())return;
+  if(!navigator.onLine){net='net';return status()}
+  busy=true;status();
+  const link=S.link.k,entries=[],days=[];
+  for(const d of S.days){
+    for(const e of d.entries)if(e.s!==e.r&&entries.length<150)entries.push({id:e.id,day:d.id,date:d.date,time:hm(e.at),t:e.t,amt:e.amt,pay:e.pay,rate:e.rate,note:e.note||'',given:e.given,who:d.who,x:!!e.x,r:e.r});
+    if(d.s!==d.r&&days.length<50)days.push(dayOut(d));
+  }
+  try{
+    const j=await post({a:'sync',phone:S.phone,entries,days});
+    if(S.link?.k===link){
+      const er=new Map(entries.map(e=>[e.id,e.r])),dr=new Map(days.map(d=>[d.id,d.r]));
+      for(const d of S.days){if(dr.has(d.id))d.s=dr.get(d.id);for(const e of d.entries)if(er.has(e.id))e.s=er.get(e.id)}
+      const old=back(7),keep=S.days.at(-1);
+      S.days=S.days.filter(d=>d===keep||!d.closed||d.date>=old||d.s!==d.r||d.entries.some(e=>e.s!==e.r));
+      apply(j);store();net='';lastOk=Date.now();if(waiting())later(200);
+    }
+  }catch(e){net=e.message}
+  busy=false;status();
+}
+function later(ms){clearTimeout(timer);timer=setTimeout(()=>sync(),ms)}
+function status(){
+  const b=$('net');b.hidden=!S.link;if(!S.link)return;
+  const n=waiting(),w=n?`${n} waiting to send`:'All records sent';
+  b.textContent=net&&net!=='net'?WHY[net]:net==='net'||!navigator.onLine?(n?`No internet. ${n} saved on this phone`:'No internet. The calculator still works'):busy&&n?`Sending ${n}…`:w;
+  if($('pstat'))$('pstat').textContent=b.textContent;
+}
+let getting=false;
+async function report(){
+  if(getting||!S.link||S.role!=='owner')return;getting=true;
+  const k=S.link.k;let note='';
+  try{await sync();const j=await post({a:'report'});
+    if(S.link?.k===k){apply(j);store();R={k,at:Date.now(),days:Array.isArray(j.days)?j.days:[],last:Array.isArray(j.last)?j.last:[]};net='';try{localStorage.setItem(RKEY,JSON.stringify(R))}catch{}}
+  }catch(e){net=e.message;note=WHY[net]}
+  getting=false;status();
+  if(U.view==='owner'&&unlocked&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&!Object.keys(U.f).length){draw();if(note&&$('rep'))$('rep').textContent=note}
+}
+
+/* ---------- Screens ---------- */
+const field=(id,label,help,def='',extra='inputmode="decimal"')=>`<label for="${id}">${label}<small>${help}</small><input id="${id}" value="${esc(U.f[id]??def)}" autocomplete="off" ${extra}></label>`;
+const pinField=(id,label,help)=>`<label for="${id}">${label}<small>${help}</small><input id="${id}" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>`;
+const val=id=>$(id).value.trim(),fail=t=>{$('err').textContent=t};
+
+
+const installBox=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':`<div><h3>Install on this phone first</h3>${install?'<p><button class="go" data-a="install" style="margin-top:10px">Install LETODEN Mfaso</button></p>':'<p style="margin-top:6px">Android: open this page in Chrome, tap ⋮, then Install app or Add to Home screen.<br>iPhone: open it in Safari, tap Share, then Add to Home Screen.</p>'}<p class="soft" style="margin-top:6px">Then open it from the new icon and paste the shop link there.</p></div>`;
+function draw(){
+  if(!S.link&&U.view!=='pinset')U.view='link';else if(S.link&&U.view==='link')U.view='calc';
+  $('nav').hidden=!S.link||S.role!=='owner';$('shop').textContent=S.shop;
+  for(const[i,v]of[['nCalc','calc'],['nOwner','owner']])U.view===v||v==='calc'&&U.view==='close'?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
+  app.innerHTML={link:vLink,pinset:vPinSet,calc:vCalc,close:vClose,phone:vPhone,owner:()=>S.role!=='owner'?vCalc():unlocked?vOwner():vPin()}[U.view]();
+  if($('ex'))paint();status();
+}
+function vLink(){return `<section class="band"><div class="in"><div class="form">${installBox()}<form class="form" data-s="link"><h2>Connect to the shop</h2>
+  <label for="linkIn">Shop link<small>Paste the link from the shop's Google Sheet. You need internet for this step only.</small><textarea id="linkIn" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+  ${field('phoneName','Name this phone','For example: Front counter','Shop phone','maxlength="30"')}<p class="err" id="err" role="alert"></p><button class="go" id="linkGo">Connect</button></form></div></div></section>`}
+function vPinSet(){return `<section class="band"><div class="in"><form class="form" data-s="pinset"><h2>Protect the owner's page</h2>${pinField('pin1','Choose a PIN for this phone','4 numbers. Workers using this phone will not see your profit.')}<p class="err" id="err" role="alert"></p><button class="go">Save PIN</button></form></div></section>`}
+function vCalc(){
+  const d=openDay();
+  if(!d){const l=S.days.at(-1);return `<section class="band"><div class="in"><form class="form" data-s="open">${closeNote(l)}<h2>Open shop</h2>
+    ${field('float','Cash in the drawer now','Count the money you start the day with.',l?(Math.max(0,l.counted)/100).toFixed(2):'')}
+    ${field('who','Who is selling?','You can leave this empty.',l?.who||'','maxlength="40"')}
+    <p class="err" id="err" role="alert"></p><button class="go">Open shop</button></form></div></section>`}
+  const late=d.date!==ymd(new Date());
+  return `<section class="band sky"><div class="in two"><div>
+  <div class="modes" role="group" aria-label="What are you entering?">${Object.keys(M).map(k=>`<button data-a="mode" data-v="${k}" aria-pressed="${U.mode===k}">${k}<small>${M[k][0]}</small></button>`).join('')}</div>
+  <div class="screen"><div id="say" aria-live="polite"></div><div id="ex" class="n"></div></div>
+  <div class="opt"><div class="row" role="group" aria-label="Paid with">${Object.keys(PAY).filter(k=>k!=='other'||U.mode==='EXP'||U.mode==='STOCK').map(k=>`<button data-a="pay" data-v="${k}" aria-pressed="${U.pay===k}">${PAY[k]}</button>`).join('')}</div>
+  ${NOTES[U.mode].length?`<div class="row" role="group" aria-label="What for?">${NOTES[U.mode].map(k=>`<button data-a="note" data-v="${k}" aria-pressed="${U.note===k}">${k}</button>`).join('')}</div>`:''}</div>
+  <div class="keys">${[['C','C','Clear'],['/','÷','Divide'],['*','×','Times'],['<','⌫','Delete last'],['7'],['8'],['9'],['-','−','Minus'],['4'],['5'],['6'],['+','+','Plus'],['1'],['2'],['3'],['=','=','Save'],['0'],['00'],['.','.','Point']].map(([k,t,n])=>`<button data-a="key" data-v="${k}" ${n?`aria-label="${n}"`:''} ${k==='='?'class="go eq"':''}>${t||k}</button>`).join('')}</div>
+  </div><div class="side"><div class="row sp"><h2>${late?nice(d.date):'Today'}</h2><button data-a="close">Close shop</button></div>
+  <p class="soft">Opened ${new Date(d.opened).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${d.who?' by '+esc(d.who):''}</p>
+  ${late?`<p class="bad">This day was not closed. Close it before you start today's sales.</p>`:''}
+  <ul>${d.entries.slice().reverse().map(e=>`<li class="${e.x?'x':''}"><div class="row sp"><span class="what">${M[e.t][1]}${e.note?', '+esc(e.note):''} <span class="soft">${new Date(e.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${e.pay==='cash'?'':', '+(e.pay==='momo'?'MoMo':'outside money')}</span></span><span class="row"><span class="n">${money(e.amt)}</span>${e.x?'<span class="soft">Cancelled</span>':ask===e.id?'':`<button class="sm" data-a="ask" data-v="${esc(e.id)}">Cancel</button>`}</span></div>
+  ${ask===e.id?`<div class="row"><span>Cancel this entry? The owner will see it.</span><button class="go sm" data-a="void" data-v="${esc(e.id)}">Yes, cancel it</button><button class="sm" data-a="ask" data-v="">Keep it</button></div>`:''}</li>`).join('')||'<li>No entries yet. Type a price and press = to save the first sale.</li>'}</ul></div></div></section>`;
+}
+
+function paint(){
+  $('ex').textContent=show(U.ex)||'0';
+  const r=read(U.ex,U.mode),s=$('say');s.className=r.bad?'bad':'';
+  if(!U.ex&&saved)s.innerHTML=saved.change!==undefined?`<b>Give change ${money(saved.change)}</b>Sale of ${money(saved.amt)} saved`:`<b>${money(saved.amt)} saved</b>${M[saved.t][1]}${saved.note?', '+esc(saved.note):''}`;
+  else if(r.err!==undefined)s.textContent=r.err||{INC:'Type the price, or money given − price.',EXP:'Type what the shop spent.',STOCK:'Type what you paid for goods to sell.',OWNER:'Type what the owner took for personal use.'}[U.mode];
+  else s.innerHTML=r.change!==undefined?`<b>Change ${money(r.change)}</b>Price ${money(r.amt)}. Press = to save.`:`<b>${M[U.mode][1]} ${money(r.amt)}</b>Press = to save.`;
+}
+
+function key(k){
+  if(k!=='=')saved=null;
+  const x=U.ex,last=x.split(/[-+*/]/).pop();
+  if(k==='C')U.ex='';else if(k==='<')U.ex=x.slice(0,-1);
+  else if(k==='='){
+    const r=read(x,U.mode),d=openDay();
+    if(r.amt&&d){
+      const e={id:uid('e'),at:Date.now(),t:U.mode,amt:r.amt,rate:S.rate,pay:U.pay};
+      if(U.note)e.note=U.note;if(r.given)e.given=r.given;
+      d.entries.push(e);touch(d,e);saved={...e,change:r.change};U.ex='';U.note='';U.pay='cash';draw();return;
+    }
+  }
+  else if(x.length<40){
+    if(/[-+*/]/.test(k)){if(x)U.ex=/[-+*/]$/.test(x)?x.slice(0,-1)+k:x+k}
+    else if(k==='.'){if(!last.includes('.'))U.ex=x+(last?'.':'0.')}
+    else if(!(last.split('.')[1]?.length>=2)&&last.length<9)U.ex=(last==='0'?x.slice(0,-1):x)+(k==='00'&&(!last||last==='0')?'0':k);
+  }
+  paint();
+}
+
+/* Cash counted against what the records say should be there */
+const cashSays=(counted,exp)=>{const g=counted-exp;return g<0?{bad:1,t:`Not balanced. ${ghs(-g)} is missing`}:g?{bad:1,t:`Not balanced. ${ghs(g)} extra`}:{t:'Balanced. The cash is correct'}};
+function closeNote(d){
+  if(!d?.closed)return'';const x=expected(d),c=cashSays(d.counted,x);
+  return `<div class="note ${c.bad?'off':''}" role="status"><p>Shop closed ${d.date===ymd(new Date())?'today':nice(d.date)} at ${hm(d.closed)}</p><h2>${c.t}.</h2>${drawer(d.float,sum(live(d),'INC','cash'),x)}<p>Counted: ${money(d.counted)}</p></div>`;
+}
+function vClose(){return `<section class="band"><div class="in"><form class="form" data-s="close"><h2>Close shop</h2><p>Count all the cash in the drawer, including the money you started with. Do not count MoMo.</p>
+  ${field('count','Cash counted','Count carefully. You cannot change it after closing.')}<p class="err" id="err" role="alert"></p><p id="sure" role="status"></p>
+  <div class="row"><button class="go" id="closeGo">Close shop for the day</button><button type="button" data-a="calc">Go back</button></div></form></div></section>`}
+/* Shows why the drawer has this amount, so nobody is blamed for money spent on stock */
+const drawer=(start,cash,exp)=>{const out=start+cash-exp;return `<p>Started with ${money(start)}, cash sales ${money(cash)}, paid out ${money(out)}. <b>Should be in the drawer: ${money(exp)}</b></p>`};
+/* Is the shop open or closed? One line for each phone that is open, or the last closing */
+function shopState(){
+  if(!R||R.k!==S.link.k||!R.days.length)return'';
+  const today=ymd(new Date()),by=d=>[d.who,d.phone].filter(Boolean).map(esc).join(', '),day=d=>/^\d{4}-\d\d-\d\d$/.test(d.date)?nice(d.date):esc(d.date),open=R.days.filter(d=>!d.closed);
+  if(open.length)return open.slice(-5).map(d=>`<div class="note ${d.date===today?'':'off'}"><h2>${d.date===today?'Shop is open':`Still open from ${day(d)}`}</h2><p>${by(d)}${d.date===today?'':'. It was not closed.'}</p>${drawer(d.float,d.cash,d.expected)}</div>`).join('');
+  const d=R.days.at(-1),c=cashSays(d.counted,d.expected);
+  return `<div class="note ${c.bad?'off':''}"><h2>${d.date===today?'Shop is closed':'Shop is not open today'}</h2><p>${d.date===today?'':`Last closed ${day(d)}. `}${by(d)}</p><p><b>${c.t}.</b> Counted ${money(d.counted)}.</p>${drawer(d.float,d.cash,d.expected)}</div>`;
+}
+/* Money left = what sales brought in, less everything paid out. Never more than she can count. */
+const leftOf=t=>t.sales-t.stock-t.exp-t.owner;
+/* Stock money still to come back: each day's sales pay back stock bought on earlier days */
+function waitingStock(){
+  const by={};for(const d of R&&R.k===S.link.k?R.days:[]){const x=by[d.date]??={s:0,b:0};x.s+=Number(d.sales)||0;x.b+=Number(d.stock)||0}
+  return Object.keys(by).sort().reduce((w,k)=>Math.max(0,w-by[k].s)+by[k].b,0);
+}
+function plan(t){
+  const left=leftOf(t),w=waitingStock(),use=Math.max(0,Math.min(left,t.profit-t.owner)),keep=Math.max(0,left-use);
+  return `<div class="sec facts">${left>0?`<div><p>Keep this to buy goods</p><p class="n">${money(keep)}</p></div><div><p>You can use about</p><p class="n">${money(use)}</p></div>`:''}<div><p>Stock money still to come back</p><p class="n">${money(w)}</p></div></div>
+  <p class="soft">${w?'This money is in goods on the shelf. It is not missing. It comes back as you sell from the next day.':'There is no stock money waiting.'}</p>`;
+}
+function vPhone(){const n=waiting(),o=openDay();return `<section class="band"><div class="in"><div class="form"><h2>This phone</h2>
+  <p>${esc(S.phone)}, connected to ${esc(S.shop)} as ${S.role==='owner'?'owner':'shop phone'}.</p><p id="pstat" role="status"></p>
+  <div class="row"><button class="go" data-a="send">Send now</button><button data-a="calc">Back to calculator</button></div>${installBox()}
+  <div class="sec"><h2>Disconnect</h2>${n||o?`<p>${o?'Close the shop':'Send all records'} first. This protects sales that are still on this phone.</p>`:ask==='off'?'<p>Remove this shop from this phone? Records in the Google Sheet stay.</p><div class="row" style="margin-top:10px"><button class="go" data-a="off">Yes, disconnect</button><button data-a="askoff" data-v="">Keep it</button></div>':'<p>Use this to move the phone to another shop.</p><p><button data-a="askoff" data-v="off" style="margin-top:10px">Disconnect this phone</button></p>'}</div></div></div></section>`}
+function vPin(){return `<section class="band"><div class="in"><form class="form" data-s="pin"><h2>Owner's page</h2>${pinField('pinIn','Enter your PIN','4 numbers')}<p class="err" id="err" role="alert"></p><button class="go">Open</button>
+  <details><summary>Forgot PIN?</summary><label for="again" style="margin-top:10px">Paste the owner link to choose a new one<textarea id="again" rows="3" autocomplete="off"></textarea></label><button type="button" data-a="forgot" style="margin-top:10px">Choose new PIN</button></details></form></div></section>`}
+const SP={0:'Today',6:'Last 7 days',29:'Last 30 days',all:'All'};
+const rows=()=>(R&&R.k===S.link.k?R.days:[]).filter(d=>U.span==='all'||d.date>=back(+U.span)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const totals=ds=>{const t={};for(const f of['sales','cost','exp','stock','owner','cash','momo','xn','xa'])t[f]=ds.reduce((a,d)=>a+(Number(d[f])||0),0);t.profit=t.sales-t.cost-t.exp;return t};
+function summary(){const t=totals(rows()),l=leftOf(t);return `${S.shop}: ${SP[U.span]}\nSales: ${ghs(t.sales)}\nSpent on stock: ${ghs(t.stock)}\nShop expenses: ${ghs(t.exp)}\nOwner took: ${ghs(t.owner)}\n${l<0?'Paid out more than sales':'Money left from sales'}: ${ghs(Math.abs(l))}\nStock money still to come back: ${ghs(waitingStock())}`}
+function vOwner(){
+  const ds=rows(),t=totals(ds),top=Math.max(t.sales,t.stock,t.exp,t.owner,Math.abs(leftOf(t)),1),mine=R&&R.k===S.link.k,all=totals(mine?R.days:[]);
+  const bar=(n,v,c='')=>`<div class="${c}"><span>${n}</span><i style="width:${Math.abs(v)/top*100}%"></i><span class="n">${money(v)}</span></div>`;
+  return `<section class="band"><div class="in">${shopState()}<div class="row" role="group" aria-label="Period">${Object.keys(SP).map(k=>`<button data-a="span" data-v="${k}" aria-pressed="${U.span===k}">${SP[k]}</button>`).join('')}</div>
+  <div class="head"><h2>${t.sales||t.exp||t.stock||t.owner?(leftOf(t)<0?`You paid out ${ghs(-leftOf(t))} more than you sold`:`Money left from sales: ${ghs(leftOf(t))}`):mine?'No sales recorded yet':'Getting the records…'}</h2>
+  <div class="row"><p class="soft" id="rep" role="status">${mine?`From the Google Sheet at ${nice(ymd(new Date(R.at)))}, ${hm(R.at)}`:''}</p><button class="sm" data-a="refresh">Refresh</button></div></div>
+  <div class="bars">${bar('Sales',t.sales)}${bar('Spent on stock',-t.stock)}${bar('Shop expenses',-t.exp)}${bar('Owner took',-t.owner)}${bar('Money left',leftOf(t),'p')}</div>
+  ${plan(t)}${t.owner>Math.max(0,t.profit)?`<p class="bad">You took ${ghs(t.owner)}. That is more than these sales can give you, so it is using money meant for buying goods.</p>`:''}</div></section>
+  <section class="band"><div class="in"><div class="facts sec"><div><p>Cash sales</p><p class="n">${money(t.cash)}</p></div><div><p>MoMo sales</p><p class="n">${money(t.momo)}</p></div><div><p>Cancelled entries</p><p class="n">${t.xn} <small class="soft">(${money(t.xa)})</small></p></div></div>
+  <div class="sec"><h2>Day by day</h2><table><thead><tr><th>Day</th><th>Sales</th><th>Money left</th><th>Cash check</th></tr></thead><tbody>${ds.slice().reverse().slice(0,60).map(d=>{const p=leftOf(d),g=d.counted-d.expected;return `<tr><td>${esc(/^\d{4}-\d\d-\d\d$/.test(d.date)?nice(d.date):d.date)}<small>${esc([d.who,d.phone].filter(Boolean).join(', '))}</small></td><td>${money(d.sales)}</td><td class="${p<0?'bad':''}">${money(p)}</td><td>${!d.closed?`Still open<small>should have ${money(d.expected)}</small>`:`${g<0?`<span class="bad">${money(-g)} missing</span>`:g?money(g)+' extra':'Correct'}<small>${money(d.counted)} of ${money(d.expected)}</small>`}</td></tr>`}).join('')||'<tr><td colspan="4">Nothing in this period.</td></tr>'}</tbody></table></div>
+  <div class="sec"><details><summary><b>Business profit estimate</b></summary><p style="margin-top:10px">Goods already sold brought in ${ghs(t.sales)}. They cost about ${ghs(t.cost)} to buy, and shop expenses were ${ghs(t.exp)}. ${t.profit<0?`That is an estimated loss of ${ghs(-t.profit)}.`:`That is an estimated profit of ${ghs(t.profit)}.`}</p><p style="margin-top:10px">This is not cash in hand. Part of it may already be in new goods or taken by the owner. It uses ${esc(S.rate)} as the buying cost of every 100 sold.</p>${S.invest&&all.profit>0?`<p style="margin-top:10px">You put in ${ghs(S.invest)}. The estimate for all records so far is ${ghs(all.profit)}, about ${Math.round(all.profit/S.invest*100)}% of it.</p>`:''}</details></div>
+  <div class="sec"><h2>Latest entries</h2><ul>${mine&&R.last.length?R.last.slice().reverse().slice(0,30).map(e=>`<li class="${e.x?'x':''}"><div class="row sp"><span class="what">${esc(e.type)}${e.note?', '+esc(e.note):''} <span class="soft">${esc(e.date===ymd(new Date())?e.time:e.date+' '+e.time)}, ${esc(e.pay)}${e.x?', cancelled':''}</span></span><span class="n">${money(Number(e.amt)||0)}</span></div></li>`).join(''):'<li>Nothing yet.</li>'}</ul></div>
+  <div class="sec"><h2>Share</h2><button class="go" data-a="copySum">Copy summary for WhatsApp</button><p id="cp" role="status"></p><textarea id="out" rows="6" readonly hidden aria-label="Text to copy"></textarea></div>
+  <div class="sec"><form class="form" data-s="settings"><h2>Settings</h2>${field('setName','Shop name','',S.shop,'maxlength="40"')}${field('setRate','What you sell for 100, you buy for','Used for new sales on every phone. Past sales keep their old estimate.',S.rate)}${field('setInvest','Money put into the shop','',(S.invest/100).toFixed(2))}${pinField('setPin','New PIN for this phone','Leave empty to keep the old one.')}<p class="err" id="err" role="alert"></p><button class="go">Save settings</button><p role="status" id="ok"></p></form></div></div></section>`;
+}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);$('cp').textContent='Copied. You can paste it now.'}
+  catch{const o=$('out');o.hidden=false;o.value=t;o.focus();o.select();$('cp').textContent='Hold the text below and choose Copy.'}
+}
+
+/* ---------- Actions ---------- */
+const parse=t=>{const m=String(t).trim().match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec)\?k=([a-f0-9]{32})$/);return m&&{u:m[1],k:m[2]}};
+const go=v=>{U.view=v;U.f={};msg='';ask=null;if(v!=='owner')unlocked=false;draw();scrollTo(0,0)};
+const act={
+  calc:()=>go('calc'),owner:()=>go('owner'),phone:()=>go('phone'),close:()=>go('close'),
+  mode:v=>{U.mode=v;U.note='';U.pay='cash';saved=null;draw()},pay:v=>{U.pay=v;draw()},note:v=>{U.note=U.note===v?'':v;draw()},
+  key,ask:v=>{ask=v||null;draw()},askoff:v=>{ask=v||null;draw()},span:v=>{U.span=v;draw()},
+  void:v=>{const d=openDay(),e=d?.entries.find(e=>e.id===v);if(e&&!e.x){e.x=Date.now();touch(d,e)}ask=null;saved=null;draw()},
+  send:()=>{net='';sync(true)},refresh:()=>{$('rep').textContent='Refreshing…';report()},copySum:()=>copy(summary()),
+  off:()=>{if(waiting()||openDay())return draw();S=fresh();store();R=null;try{localStorage.removeItem(RKEY)}catch{}net='';go('link')},
+  forgot:()=>{const l=parse($('again').value);if(!l||l.k!==S.link.k)return fail('That is not the owner link for this shop.');go('pinset')},
+  install:async()=>{const p=install;install=null;await p?.prompt();draw()}
+};
+const goodRate=v=>/^\d{1,3}(\.\d+)?$/.test(v)&&+v<=100;
+const submit={
+  async link(){
+    const l=parse($('linkIn').value),phone=val('phoneName');
+    if(!l)return fail('That is not a shop link. Copy the whole link from the Sheet: LETODEN > Show the shop links.');
+    if(!phone)return fail('Give this phone a name.');
+    fail('');$('linkGo').disabled=true;$('linkGo').textContent='Connecting…';
+    try{const j=await post({a:'hello'},l);S={...fresh(),link:l,phone};apply(j);store();net='';U.f={};navigator.storage?.persist?.().catch(()=>{});go(S.role==='owner'?'pinset':'calc')}
+    catch(e){if($('linkGo')){$('linkGo').disabled=false;$('linkGo').textContent='Connect';fail(e.message==='net'?'Could not reach the Sheet. Check the internet, and check that the Web app access is set to Anyone.':WHY[e.message])}}
+  },
+  pinset(){const p=val('pin1');if(!/^\d{4}$/.test(p))return fail('The PIN must be 4 numbers.');S.pin=p;store();go('calc')},
+  open(){const f=amount(val('float'));if(f===null)return fail('Type the cash you start with. Type 0 if there is none.');
+    const d={id:uid('d'),date:ymd(new Date()),opened:Date.now(),who:val('who'),float:f,closed:null,counted:null,entries:[]};S.days.push(d);touch(d);saved=null;go('calc')},
+  close(){const c=amount(val('count')),d=openDay();if(c===null)return fail('Type the cash you counted. Type 0 if there is none.');
+    if($('closeGo').dataset.c!==String(c)){fail('');$('closeGo').dataset.c=c;$('closeGo').textContent='Yes, close the shop';$('sure').textContent=`You counted ${ghs(c)}. Is that correct?`;return}
+    if(d){d.counted=c;d.closed=Date.now();touch(d)}U.ex='';saved=null;go('calc')},
+  pin(){if(!S.pin)return go('pinset');if(val('pinIn')!==S.pin){$('pinIn').value='';return fail('That PIN is not correct.')}unlocked=true;draw();report()},
+  async settings(){const shop=val('setName'),r=val('setRate'),i=amount(val('setInvest')||'0'),p=val('setPin');
+    if(!shop)return fail('Type the shop name.');if(!goodRate(r))return fail('Type a number from 0 to 100 for the buying price.');if(i===null)return fail('Check the money put into the shop.');if(p&&!/^\d{4}$/.test(p))return fail('The PIN must be 4 numbers.');
+    fail('');$('ok').textContent='Saving…';
+    try{const j=await post({a:'settings',shop,rate:+r,invest:i});apply(j);if(p)S.pin=p;store();U.f={};if(U.view==='owner'&&unlocked){draw();$('ok').textContent='Settings saved.'}}
+    catch(e){if($('ok')){$('ok').textContent='';fail('Not saved. '+(e.message==='net'?'Check the internet and try again.':WHY[e.message]))}}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v)});
+document.addEventListener('submit',e=>{e.preventDefault();submit[e.target.dataset.s]?.()});
+document.addEventListener('input',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='password'&&e.target.id)U.f[e.target.id]=e.target.value});
+document.addEventListener('keydown',e=>{
+  if(!$('ex')||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k={Enter:'=',Backspace:'<',Escape:'C',',':'.'}[e.key]||e.key;
+  if(e.key==='Enter'&&e.target.closest?.('button'))return;
+  if(/^([0-9.+*\/=<C-])$/.test(k)){e.preventDefault();key(k)}
+});
+addEventListener('storage',e=>{if(e.key===KEY){const n=load();if(n){S=n;if(U.view==='calc'&&openDay())draw();else status()}}});
+addEventListener('online',()=>{net='';sync(true);check()});addEventListener('offline',status);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync(Date.now()-lastOk>6e5);check()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if((U.view==='link'&&!$('linkIn')?.value)||U.view==='phone')draw()});
+
+/* ---------- Works offline, and updates itself ---------- */
+const check=()=>{if(navigator.onLine)navigator.serviceWorker?.controller?.postMessage('check')};
+const idle=()=>!U.ex&&!busy&&!getting&&!Object.keys(U.f).length&&!$('linkIn')?.value&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&(U.view!=='owner'||!unlocked)&&(!saved||Date.now()-saved.at>3e4);
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='new')newer=true});
+navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(check,3000)).catch(()=>{});
+let beat=0;setInterval(()=>{
+  if(newer&&idle())return location.reload();
+  if(++beat%6===0){sync();if(U.view==='owner'&&unlocked&&!document.hidden)report()}
+  if(beat%180===0){check();sync(true)}
+},5000);
+S=load()||fresh();R=read0(RKEY);if(S.link&&S.role==='owner'&&!S.pin)U.view='pinset';draw();sync(true);
+}
+</script>
+</body>
+</html>
+<!-- LETODEN-MFASO-COMPLETE -->
