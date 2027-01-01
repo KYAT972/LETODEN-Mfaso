@@ -66,6 +66,8 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 #net{min-height:36px;padding:2px 0;border:0;background:none;font-weight:500;font-size:14px;text-align:left}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+.place{border:2px solid var(--line);border-radius:14px;padding:16px}.place h2{font-size:22px}.place .row{margin-bottom:6px}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:64px;margin-top:8px;text-align:left}.who b{font-size:19px;display:block}.who small{font-weight:500;font-size:15px}.who .n{font-size:21px;flex:none}
 .state{font-size:30px}.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-block:16px}
 .day{border:2px solid var(--line);border-radius:14px;padding:18px;font-size:17px}.day.now{border-color:var(--ink)}.day h2{font-size:22px;margin-bottom:12px}
 .two2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:18px}.big{font-size:34px;margin-block:2px 6px}
@@ -216,13 +218,13 @@ function draw(){
 }
 function vLink(){return `<section class="band"><div class="in"><div class="form">${installBox()}<form class="form" data-s="link"><h2>Connect to the shop</h2>
   <label for="linkIn">Shop link<small>Paste the link from the shop's Google Sheet. You need internet for this step only.</small><textarea id="linkIn" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
-  ${field('phoneName','Name this phone','For example: Front counter','Shop phone','maxlength="30"')}<p class="err" id="err" role="alert"></p><button class="go" id="linkGo">Connect</button></form></div></div></section>`}
+  ${field('phoneName','Shop or place','Where is this phone? For example: Junction','','maxlength="30"')}<p class="err" id="err" role="alert"></p><button class="go" id="linkGo">Connect</button></form></div></div></section>`}
 function vPinSet(){return `<section class="band"><div class="in"><form class="form" data-s="pinset"><h2>Protect the owner's page</h2>${pinField('pin1','Choose a PIN for this phone','4 numbers. Workers using this phone will not see the owner page.')}<p class="err" id="err" role="alert"></p><button class="go">Save PIN</button></form></div></section>`}
 function vCalc(){
   const d=openDay();
   if(!d){const l=S.days.at(-1);return `<section class="band"><div class="in"><form class="form" data-s="open">${closeNote(l)}<h2>Open shop</h2>
     ${field('float','Cash in the drawer now','Count the money you start the day with.',l?(Math.max(0,l.counted)/100).toFixed(2):'')}
-    ${field('who','Who is selling?','You can leave this empty.',l?.who||'','maxlength="40"')}
+    ${field('who','Who is selling?','Type your name. The owner sees your sales under it.',l?.who||'','maxlength="40"')}
     <p class="err" id="err" role="alert"></p><button class="go">Open shop</button></form></div></section>`}
   const late=d.date!==ymd(new Date());
   return `<section class="band sky"><div class="in two"><div>
@@ -279,11 +281,11 @@ function vClose(){return `<section class="band"><div class="in"><form class="for
 const drawer=(start,cash,exp)=>{const out=start+cash-exp;return `<p>Started with ${money(start)}, cash sales ${money(cash)}, paid out ${money(out)}. <b>Should be in the drawer: ${money(exp)}</b></p>`};
 /* Is the shop open or closed? One line for each phone that is open, or the last closing */
 function shopState(){
-  if(!R||R.k!==S.link.k||!R.days.length)return'';
-  const today=ymd(new Date()),by=d=>[d.who,d.phone].filter(Boolean).map(esc).join(', '),day=d=>/^\d{4}-\d\d-\d\d$/.test(d.date)?nice(d.date):esc(d.date),open=R.days.filter(d=>!d.closed);
-  if(open.length)return open.slice(-5).map(d=>`<div class="note ${d.date===today?'':'off'}"><h2>${d.date===today?'Shop is open':`Still open from ${day(d)}`}</h2><p>${by(d)}${d.date===today?'':'. It was not closed.'}</p>${drawer(d.float,d.cash,d.expected)}</div>`).join('');
-  const d=R.days.at(-1),c=cashSays(d.counted,d.expected);
-  return `<div class="note ${c.bad?'off':''}"><h2>${d.date===today?'Shop is closed':'Shop is not open today'}</h2><p>${d.date===today?'':`Last closed ${day(d)}. `}${by(d)}</p><p><b>${c.t}.</b> Counted ${money(d.counted)}.</p>${drawer(d.float,d.cash,d.expected)}</div>`;
+  const ds=mineDays();if(!ds.length)return'';
+  const today=ymd(new Date()),by=d=>[d.who,d.phone].filter(Boolean).map(esc).join(', '),day=d=>/^\d{4}-\d\d-\d\d$/.test(d.date)?nice(d.date):esc(d.date),open=ds.filter(d=>!d.closed);
+  if(open.length)return open.slice(-20).map(d=>`<div class="note ${d.date===today?'':'off'}"><h2>${d.date===today?'Selling now':`Still open from ${day(d)}`}</h2><p>${by(d)}${d.date===today?'':'. It was not closed.'}</p>${drawer(d.float,d.cash,d.expected)}</div>`).join('');
+  const d=ds.at(-1),c=cashSays(d.counted,d.expected);
+  return `<div class="note ${c.bad?'off':''}"><h2>${d.date===today?(U.sel?'Closed':'Last to close'):(U.sel?'Not open today':'No one is selling today')}</h2><p>${d.date===today?'':`Last closed ${day(d)}. `}${by(d)}</p><p><b>${c.t}.</b> Counted ${money(d.counted)}.</p>${drawer(d.float,d.cash,d.expected)}</div>`;
 }
 /* Money left = what sales brought in, less everything paid out. Never more than she can count. */
 const leftOf=t=>t.sales-t.stock-t.exp-t.owner;
@@ -299,53 +301,70 @@ function plan(){
 function vPhone(){const n=waiting(),o=openDay();return `<section class="band"><div class="in"><div class="form"><h2>This phone</h2>
   <p>${esc(S.phone)}, connected to ${esc(S.shop)} as ${S.role==='owner'?'owner':'shop phone'}.</p><p id="pstat" role="status"></p>
   <div class="row"><button class="go" data-a="send">Send now</button><button data-a="calc">Back to calculator</button></div>${installBox()}
+  <form class="form sec" data-s="place">${field('placeName','Shop or place','The owner sees this phone under this name.',S.phone,'maxlength="30"')}<p class="err" id="err" role="alert"></p><button>Save place</button></form>
   <div class="sec"><h2>Disconnect</h2>${n||o?`<p>${o?'Close the shop':'Send all records'} first. This protects sales that are still on this phone.</p>`:ask==='off'?'<p>Remove this shop from this phone? Records in the Google Sheet stay.</p><div class="row" style="margin-top:10px"><button class="go" data-a="off">Yes, disconnect</button><button data-a="askoff" data-v="">Keep it</button></div>':'<p>Use this to move the phone to another shop.</p><p><button data-a="askoff" data-v="off" style="margin-top:10px">Disconnect this phone</button></p>'}</div></div></div></section>`}
 function vPin(){return `<section class="band"><div class="in"><form class="form" data-s="pin"><h2>Owner's page</h2>${pinField('pinIn','Enter your PIN','4 numbers')}<p class="err" id="err" role="alert"></p><button class="go">Open</button>
   <details><summary>Forgot PIN?</summary><label for="again" style="margin-top:10px">Paste the owner link to choose a new one<textarea id="again" rows="3" autocomplete="off"></textarea></label><button type="button" data-a="forgot" style="margin-top:10px">Choose new PIN</button></details></form></div></section>`}
 const SP={0:'Today',6:'Last 7 days',29:'Last 30 days',all:'All'};
-const rows=()=>(R&&R.k===S.link.k?R.days:[]).filter(d=>U.span==='all'||d.date>=back(+U.span)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const rows=()=>mineDays().filter(d=>U.span==='all'||d.date>=back(+U.span)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const totals=ds=>{const t={};for(const f of['sales','exp','stock','owner','cash','momo','xn','xa'])t[f]=ds.reduce((a,d)=>a+(Number(d[f])||0),0);return t};
-function summary(){const t=totals(rows()),l=leftOf(t);return `${S.shop}: ${SP[U.span]}\nSales: ${ghs(t.sales)}\nSpent on stock: ${ghs(t.stock)}\nShop expenses: ${ghs(t.exp)}\nOwner took: ${ghs(t.owner)}\n${l<0?'Paid out more than sales':'Money left from sales'}: ${ghs(Math.abs(l))}\nStock money still to come back: ${ghs(waitingStock())}`}
+function summary(){const t=totals(rows()),l=leftOf(t);const m=whose();return `${S.shop}${m?`, ${m.who}, ${m.place}`:''}: ${SP[U.span]}\nSales: ${ghs(t.sales)}\nSpent on stock: ${ghs(t.stock)}\nShop expenses: ${ghs(t.exp)}\nOwner took: ${ghs(t.owner)}\n${l<0?'Paid out more than sales':'Money left from sales'}: ${ghs(Math.abs(l))}\nStock money still to come back: ${ghs(waitingStock())}`}
+/* ---------- Sellers and places: each pair of name + place has its own page ---------- */
+const low=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const pid=d=>low(d.who)+'|'+low(d.phone);
+const all=()=>R&&R.k===S.link.k?R.days:[];
+const mineDays=()=>U.sel?all().filter(d=>pid(d)===U.sel):all();
+const sellers=()=>{const m=new Map();for(const d of all())if(d.date>=back(30)||!d.closed)m.set(pid(d),{id:pid(d),who:d.who||'No name',place:d.phone||'Shop'});return[...m.values()].sort((a,b)=>a.place.localeCompare(b.place)||a.who.localeCompare(b.who))};
+const whose=()=>{const p=U.sel&&all().filter(d=>pid(d)===U.sel).at(-1);return p?{who:p.who||'No name',place:p.phone||'Shop'}:null};
+function sellerList(ps){
+  const by={};for(const p of ps)(by[low(p.place)]??=[]).push(p);const g=Object.values(by);
+  return g.map(l=>{const fs=l.map(p=>({p,f:dayFacts(back(0),p.id)}));return `<section class="place"><div class="row sp"><h2>${esc(l[0].place)}</h2>${g.length>1||l.length>1?`<p>Sold today: <b>${ghs(fs.reduce((a,x)=>a+x.f.sold,0))}</b></p>`:''}</div>
+  ${fs.map(({p,f})=>{const c=f.any?checkSays(f,true):[],bad=c.some(x=>x.bad);return `<button class="who" data-a="sel" data-v="${esc(p.id)}"><span><b>${esc(p.who)}</b><small class="${bad?'bad':''}">${!f.any?'Not open today':bad?f.off.map(d=>cashSays(d.counted,d.expected).t).map(esc).join('. '):f.open.length?'Selling now':'Closed. Balanced'}</small></span><span class="n">${f.any?ghs(f.sold):''}</span></button>`}).join('')}</section>`}).join('');
+}
 /* ---------- The simple Owner page: sold, spent, is the money correct? ---------- */
-function dayFacts(date){
-  const ds=(R&&R.k===S.link.k?R.days:[]).filter(d=>d.date===date),t=totals(ds),open=ds.filter(d=>!d.closed),off=ds.filter(d=>d.closed&&d.counted!==d.expected);
+function dayFacts(date,id=U.sel){
+  const ds=all().filter(d=>d.date===date&&(!id||pid(d)===id)),t=totals(ds),open=ds.filter(d=>!d.closed),off=ds.filter(d=>d.closed&&d.counted!==d.expected);
   return{any:ds.length>0,many:ds.length>1,sold:t.sales,spent:t.stock+t.exp+t.owner,t,open,off,closed:ds.length-open.length,ds};
 }
 function checkSays(f,today){
   const a=f.off.map(d=>({bad:1,t:cashSays(d.counted,d.expected).t+'.'+(f.many?' '+[d.who,d.phone].filter(Boolean).join(', ')+'.':''),s:`Should be ${money(d.expected)}. Counted ${money(d.counted)}.`}));
-  if(f.open.length)a.push(today?{t:'Not counted yet.',s:`There should be ${ghs(f.open.reduce((x,d)=>x+d.expected,0))} in the drawer now.`}:{bad:1,t:'The shop was not closed.',s:'The money was not counted.'});
+  if(f.open.length)a.push(today?{t:'Not counted yet.',s:`There should be ${ghs(f.open.reduce((x,d)=>x+d.expected,0))} in the ${f.open.length>1?f.open.length+' drawers together':'drawer'} now.`}:{bad:1,t:'The shop was not closed.',s:'The money was not counted.'});
   else if(!f.off.length&&f.closed)a.push({ok:1,t:'Balanced. The money is correct.',s:f.closed===1?`Counted ${money(f.ds[0].counted)}.`:''});
   return a;
 }
+const entries=()=>{const w=U.sel&&U.sel.split('|');return(R&&R.k===S.link.k?R.last:[]).filter(e=>!w||low(e.who)===w[0]&&(e.phone===undefined||low(e.phone)===w[1]))};
 function lastSale(){
-  const s=(R&&R.k===S.link.k?R.last:[]).filter(e=>e.type==='Sale'&&!e.x);
+  const s=entries().filter(e=>e.type==='Sale'&&!e.x);
   return s.length?s.reduce((a,b)=>b.date+b.time>=a.date+a.time?b:a):null;
 }
 const dayName=d=>d===back(0)?'today':d===back(1)?'yesterday':/^\d{4}-\d\d-\d\d$/.test(d)?nice(d):d;
 function dayCard(title,f,today){
   const line=(n,v)=>v?`<li><span>${n}</span><span class="n">${money(v)}</span></li>`:'',l=today?lastSale():null;
   return `<section class="day ${today?'now':''}"><h2>${title}</h2>
-  <div class="two2"><div><p>You sold</p><p class="big n">${ghs(f.sold)}</p>${l?`<p>Last sale: <b>${ghs(Number(l.amt)||0)}</b>, ${esc(l.date===back(0)?'at '+l.time:dayName(l.date)+' at '+l.time)}</p>`:''}</div>
-  <div><p>You spent</p><p class="big n">${ghs(f.spent)}</p><ul class="mini">${line('Goods for the shop',f.t.stock)}${line('Shop costs',f.t.exp)}${line('You took',f.t.owner)}</ul></div></div>
+  <div class="two2"><div><p>${U.sel?'Sold':'You sold'}</p><p class="big n">${ghs(f.sold)}</p>${l?`<p>Last sale: <b>${ghs(Number(l.amt)||0)}</b>, ${esc(l.date===back(0)?'at '+l.time:dayName(l.date)+' at '+l.time)}</p>`:''}</div>
+  <div><p>${U.sel?'Spent':'You spent'}</p><p class="big n">${ghs(f.spent)}</p><ul class="mini">${line('Goods for the shop',f.t.stock)}${line('Shop costs',f.t.exp)}${line(U.sel?'Owner took':'You took',f.t.owner)}</ul></div></div>
   ${checkSays(f,today).map(c=>`<div class="chk ${c.bad?'no':c.ok?'yes':''}"><b>${esc(c.t)}</b><span>${esc(c.s)}</span></div>`).join('')}</section>`;
 }
 function vSimple(){
   const mine=R&&R.k===S.link.k,a=dayFacts(back(0)),y=dayFacts(back(1));
-  const older=mine?R.days.map(d=>d.date).filter(d=>d<back(1)).sort().at(-1):null;
-  return `<section class="band"><div class="in"><div class="row sp"><h2 class="state ${a.open.length?'on':''}">${!mine?'Getting the records…':a.open.length?'Shop is open':a.any?'Shop is closed':'Shop is not open today'}</h2><button class="sm" data-a="refresh">Refresh</button></div>
+  const ps=sellers(),me=whose(),many=ps.length>1&&!me,on=a.open.length;
+  const older=mine?mineDays().map(d=>d.date).filter(d=>d<back(1)).sort().at(-1):null;
+  return `<section class="band"><div class="in">${me?'<p style="margin-bottom:12px"><button data-a="sel" data-v="">Back to everyone</button></p>':''}<div class="row sp"><h2 class="state">${me?esc(me.who)+', '+esc(me.place):!mine?'Getting the records…':many?(on?`${on} selling now`:a.any?'All closed':'No one is selling today'):on?'Shop is open':a.any?'Shop is closed':'Shop is not open today'}</h2><button class="sm" data-a="refresh">Refresh</button></div>
   <p class="soft" id="rep" role="status">${mine?`Last update: ${dayName(ymd(new Date(R.at)))} at ${hm(R.at)}`:''}</p>
-  ${mine?`<div class="days">${a.any?dayCard('Today',a,true):`<section class="day now"><h2>Today</h2><p>No sales yet today.</p></section>`}
-  ${y.any?dayCard('Yesterday',y,false):`<section class="day"><h2>Yesterday</h2><p>The shop did not open yesterday.</p></section>${older?dayCard('Last time open: '+esc(dayName(older)),dayFacts(older),false):''}`}</div>
+  ${mine?`${many?`<div class="days">${sellerList(ps)}</div><h2 style="margin-top:26px">Everyone together</h2>`:''}<div class="days">${a.any?dayCard('Today',a,true):`<section class="day now"><h2>Today</h2><p>No sales yet today.</p></section>`}
+  ${y.any?dayCard('Yesterday',y,false):`<section class="day"><h2>Yesterday</h2><p>${me?'Did not sell yesterday.':'The shop did not open yesterday.'}</p></section>${older?dayCard('Last time open: '+esc(dayName(older)),dayFacts(older),false):''}`}</div>
   <div class="row acts">${'speechSynthesis' in window?'<button class="go" data-a="speak">Listen</button>':''}<button class="go" data-a="share">Send by WhatsApp</button><button data-a="more" data-v="1">See more</button></div><p id="cp" role="status"></p><textarea id="out" rows="6" readonly hidden aria-label="Text to copy"></textarea>`:''}</div></section>`;
 }
 const cedis=p=>{const c=Math.floor(Math.abs(p)/100),q=Math.abs(p)%100;return `${c.toLocaleString('en-GB')} cedis${q?` ${q} pesewas`:''}`};
 function spoken(f,name){
-  if(!f.any)return name==='Today'?'No sales yet today.':'The shop did not open yesterday.';
-  return `${name}, you sold ${cedis(f.sold)}. You spent ${cedis(f.spent)}. `+(f.off.length?f.off.map(d=>{const g=d.counted-d.expected;return `The money is not balanced. ${cedis(g)} is ${g<0?'short':'extra'}. `}).join(''):'')+(f.open.length?(name==='Today'?'The shop is still open. The money is not counted yet.':'The shop was not closed.'):f.off.length?'':'The money is balanced.');
+  const m=whose(),n=m?m.who:'you';
+  if(!f.any)return name==='Today'?'No sales yet today.':m?m.who+' did not sell yesterday.':'The shop did not open yesterday.';
+  return `${name}, ${n} sold ${cedis(f.sold)}. ${m?'Money spent,':'You spent'} ${cedis(f.spent)}. `+(f.off.length?f.off.map(d=>{const g=d.counted-d.expected;return `${f.many?(d.who||'One seller')+'. ':''}The money is not balanced. ${cedis(g)} is ${g<0?'short':'extra'}. `}).join(''):'')+(f.open.length?(name==='Today'?'The shop is still open. The money is not counted yet.':'The shop was not closed.'):f.off.length?'':'The money is balanced.')+(!m&&name==='Today'&&sellers().length>1?' '+sellers().map(p=>[p,dayFacts(back(0),p.id)]).filter(x=>x[1].any).map(([p,x])=>`${p.who}, at ${p.place}, sold ${cedis(x.sold)}.`).join(' '):'');
 }
 function brief(){
-  const part=(f,n)=>!f.any?`${n}: ${n==='Today'?'no sales yet':'shop did not open'}`:`${n.toUpperCase()}\nYou sold: ${ghs(f.sold)}\nYou spent: ${ghs(f.spent)}\n`+checkSays(f,n==='Today').map(c=>c.t+(c.s?' '+c.s:'')).join('\n');
-  return `${S.shop}, ${nice(back(0))}\n\n${part(dayFacts(back(0)),'Today')}\n\n${part(dayFacts(back(1)),'Yesterday')}`;
+  const part=(f,n)=>!f.any?`${n}: ${n==='Today'?'no sales yet':'shop did not open'}`:`${n.toUpperCase()}\nSold: ${ghs(f.sold)}\nSpent: ${ghs(f.spent)}\n`+checkSays(f,n==='Today').map(c=>c.t+(c.s?' '+c.s:'')).join('\n');
+  const m=whose(),ps=m?[]:sellers(),each=ps.length>1?ps.map(p=>{const f=dayFacts(back(0),p.id);return `${p.who}, ${p.place}: ${f.any?ghs(f.sold)+(f.off.length?' (not balanced)':f.open.length?' (still selling)':' (balanced)'):'not open today'}`}).join('\n')+'\n\n':'';
+  return `${S.shop}${m?`: ${m.who}, ${m.place}`:''}, ${nice(back(0))}\n\n${each}${part(dayFacts(back(0)),'Today')}\n\n${part(dayFacts(back(1)),'Yesterday')}`;
 }
 function vOwner(){
   if(!U.more)return vSimple();
@@ -355,10 +374,10 @@ function vOwner(){
   <div class="head"><h2>${t.sales||t.exp||t.stock||t.owner?(leftOf(t)<0?`You paid out ${ghs(-leftOf(t))} more than you sold`:`Money left from sales: ${ghs(leftOf(t))}`):mine?'No sales recorded yet':'Getting the records…'}</h2>
   <div class="row"><p class="soft" id="rep" role="status">${mine?`From the Google Sheet at ${nice(ymd(new Date(R.at)))}, ${hm(R.at)}`:''}</p><button class="sm" data-a="refresh">Refresh</button></div></div>
   <div class="bars">${bar('Sales',t.sales)}${bar('Spent on stock',-t.stock)}${bar('Shop expenses',-t.exp)}${bar('Owner took',-t.owner)}${bar('Money left',leftOf(t),'p')}</div>
-  ${plan()}</div></section>
+  ${U.sel?'':plan()}</div></section>
   <section class="band"><div class="in"><div class="facts sec"><div><p>Cash sales</p><p class="n">${money(t.cash)}</p></div><div><p>MoMo sales</p><p class="n">${money(t.momo)}</p></div><div><p>Cancelled entries</p><p class="n">${t.xn} <small class="soft">(${money(t.xa)})</small></p></div></div>
   <div class="sec"><h2>Day by day</h2><table><thead><tr><th>Day</th><th>Sales</th><th>Money left</th><th>Cash check</th></tr></thead><tbody>${ds.slice().reverse().slice(0,60).map(d=>{const p=leftOf(d),g=d.counted-d.expected;return `<tr><td>${esc(/^\d{4}-\d\d-\d\d$/.test(d.date)?nice(d.date):d.date)}<small>${esc([d.who,d.phone].filter(Boolean).join(', '))}</small></td><td>${money(d.sales)}</td><td class="${p<0?'bad':''}">${money(p)}</td><td>${!d.closed?`Still open<small>should have ${money(d.expected)}</small>`:`${g<0?`<span class="bad">${money(-g)} short</span>`:g?money(g)+' extra':'Correct'}<small>${money(d.counted)} of ${money(d.expected)}</small>`}</td></tr>`}).join('')||'<tr><td colspan="4">Nothing in this period.</td></tr>'}</tbody></table></div>
-  <div class="sec"><h2>Latest entries</h2><ul>${mine&&R.last.length?R.last.slice().reverse().slice(0,30).map(e=>`<li class="${e.x?'x':''}"><div class="row sp"><span class="what">${esc(e.type)}${e.note?', '+esc(e.note):''} <span class="soft">${esc(e.date===ymd(new Date())?e.time:e.date+' '+e.time)}, ${esc(e.pay)}${e.x?', cancelled':''}</span></span><span class="n">${money(Number(e.amt)||0)}</span></div></li>`).join(''):'<li>Nothing yet.</li>'}</ul></div>
+  <div class="sec"><h2>Latest entries</h2><ul>${mine&&entries().length?entries().reverse().slice(0,30).map(e=>`<li class="${e.x?'x':''}"><div class="row sp"><span class="what">${esc(e.type)}${e.note?', '+esc(e.note):''} <span class="soft">${esc(e.date===ymd(new Date())?e.time:e.date+' '+e.time)}, ${esc(e.pay)}${e.x?', cancelled':''}</span></span><span class="n">${money(Number(e.amt)||0)}</span></div></li>`).join(''):'<li>Nothing yet.</li>'}</ul></div>
   <div class="sec"><h2>Share</h2><button class="go" data-a="copySum">Copy summary for WhatsApp</button><p id="cp" role="status"></p><textarea id="out" rows="6" readonly hidden aria-label="Text to copy"></textarea></div>
   <div class="sec"><form class="form" data-s="settings"><h2>Settings</h2>${field('setName','Shop name','',S.shop,'maxlength="40"')}${pinField('setPin','New PIN for this phone','Leave empty to keep the old one.')}<p class="err" id="err" role="alert"></p><button class="go">Save settings</button><p role="status" id="ok"></p></form></div></div></section>`;
 }
@@ -369,7 +388,7 @@ async function copy(t){
 
 /* ---------- Actions ---------- */
 const parse=t=>{const m=String(t).trim().match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec)\?k=([a-f0-9]{32})$/);return m&&{u:m[1],k:m[2]}};
-const go=v=>{U.view=v;U.more=false;if('speechSynthesis' in window)speechSynthesis.cancel();U.f={};msg='';ask=null;if(v!=='owner')unlocked=false;draw();scrollTo(0,0)};
+const go=v=>{U.view=v;U.more=false;U.sel=null;if('speechSynthesis' in window)speechSynthesis.cancel();U.f={};msg='';ask=null;if(v!=='owner')unlocked=false;draw();scrollTo(0,0)};
 const act={
   calc:()=>go('calc'),owner:()=>go('owner'),phone:()=>go('phone'),close:()=>go('close'),
   mode:v=>{U.mode=v;U.note='';U.pay='cash';saved=null;draw()},pay:v=>{U.pay=v;draw()},note:v=>{U.note=U.note===v?'':v;draw()},
@@ -377,6 +396,7 @@ const act={
   void:v=>{const d=openDay(),e=d?.entries.find(e=>e.id===v);if(e&&!e.x){e.x=Date.now();touch(d,e)}ask=null;saved=null;draw()},
   send:()=>{net='';sync(true)},refresh:()=>{$('rep').textContent='Refreshing…';report()},copySum:()=>copy(summary()),
   off:()=>{if(waiting()||openDay())return draw();S=fresh();store();R=null;try{localStorage.removeItem(RKEY)}catch{}net='';go('link')},
+  sel:v=>{U.sel=v||null;draw();scrollTo(0,0)},
   more:v=>{U.more=!!v;U.f={};draw();scrollTo(0,0)},
   speak:()=>{const q=speechSynthesis;if(q.speaking)return q.cancel();const s=new SpeechSynthesisUtterance(spoken(dayFacts(back(0)),'Today')+' '+spoken(dayFacts(back(1)),'Yesterday'));s.lang='en-GB';s.rate=.85;q.speak(s)},
   share:async()=>{if(!navigator.share)return copy(brief());try{await navigator.share({text:brief()})}catch(e){if(e.name!=='AbortError')copy(brief())}},
@@ -384,16 +404,18 @@ const act={
   install:async()=>{const p=install;install=null;await p?.prompt();draw()}
 };
 const submit={
+  place(){const p=val('placeName');if(!p)return fail('Type the shop or place.');S.phone=p;const d=openDay();if(d)touch(d);else store();go('phone')},
   async link(){
     const l=parse($('linkIn').value),phone=val('phoneName');
     if(!l)return fail('That is not a shop link. Copy the whole link from the Sheet: LETODEN > Show the shop links.');
-    if(!phone)return fail('Give this phone a name.');
+    if(!phone)return fail('Type the shop or place, for example Junction.');
     fail('');$('linkGo').disabled=true;$('linkGo').textContent='Connecting…';
     try{const j=await post({a:'hello'},l);S={...fresh(),link:l,phone};apply(j);store();net='';U.f={};navigator.storage?.persist?.().catch(()=>{});go(S.role==='owner'?'pinset':'calc')}
     catch(e){if($('linkGo')){$('linkGo').disabled=false;$('linkGo').textContent='Connect';fail(e.message==='net'?'Could not reach the Sheet. Check the internet, and check that the Web app access is set to Anyone.':WHY[e.message])}}
   },
   pinset(){const p=val('pin1');if(!/^\d{4}$/.test(p))return fail('The PIN must be 4 numbers.');S.pin=p;store();go('calc')},
   open(){const f=amount(val('float'));if(f===null)return fail('Type the cash you start with. Type 0 if there is none.');
+    if(!val('who'))return fail('Type your name.');
     const d={id:uid('d'),date:ymd(new Date()),opened:Date.now(),who:val('who'),float:f,closed:null,counted:null,entries:[]};S.days.push(d);touch(d);saved=null;go('calc')},
   close(){const c=amount(val('count')),d=openDay();if(c===null)return fail('Type the cash you counted. Type 0 if there is none.');
     if($('closeGo').dataset.c!==String(c)){fail('');$('closeGo').dataset.c=c;$('closeGo').textContent='Yes, close the shop';$('sure').textContent=`You counted ${ghs(c)}. Is that correct?`;return}
